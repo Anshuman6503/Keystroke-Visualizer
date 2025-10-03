@@ -1,0 +1,79 @@
+# keystroke_visualizer.py
+# Safe demo: displays keys pressed while this window is focused.
+# No logging to disk. For demonstrations / accessibility only.
+
+import tkinter as tk
+import time
+
+class KeyVisualizer(tk.Tk):
+    def __init__(self):
+        super().__init__()
+        self.title("Keystroke Visualizer (Demo Only)")
+        self.geometry("600x300")
+        self.configure(padx=20, pady=20)
+
+        self.label = tk.Label(self, text="Press keys while this window is focused", font=("Segoe UI", 14))
+        self.label.pack(pady=(0,10))
+
+        self.last_key_var = tk.StringVar(value="Last key: —")
+        self.last_key_label = tk.Label(self, textvariable=self.last_key_var, font=("Consolas", 18))
+        self.last_key_label.pack(pady=(0,10))
+
+        self.history = tk.Text(self, height=8, state="disabled", wrap="word", font=("Consolas", 12))
+        self.history.pack(fill="both", expand=True)
+
+        self.clear_btn = tk.Button(self, text="Clear", command=self.clear_history)
+        self.clear_btn.pack(pady=(8,0))
+
+        # Stats
+        self.count = 0
+        self.start_time = None
+        self.stats_var = tk.StringVar(value="Keys pressed: 0    Elapsed: 0.0s    Keys/s: 0.00")
+        self.stats_label = tk.Label(self, textvariable=self.stats_var, font=("Segoe UI", 10))
+        self.stats_label.pack(pady=(6,0))
+
+        # Bind key events (fires when window focused)
+        self.bind_all("<Key>", self.on_key)
+        # When window loses focus, optionally pause stats (kept simple here)
+
+    def on_key(self, event):
+        # event.keysym is human-friendly (e.g., 'a', 'Return', 'BackSpace')
+        keyname = event.keysym
+
+        now = time.time()
+        if self.start_time is None:
+            self.start_time = now
+
+        self.count += 1
+        elapsed = now - self.start_time
+        keys_per_sec = self.count / elapsed if elapsed > 0 else 0.0
+
+        # Update last key text
+        display = f"Last key: {keyname!s}"
+        if len(keyname) == 1:
+            display += f"  (char: '{event.char}')"
+        self.last_key_var.set(display)
+
+        # Append to history (in-memory only)
+        self.history.configure(state="normal")
+        timestamp = time.strftime("%H:%M:%S")
+        self.history.insert("end", f"[{timestamp}] {keyname}\n")
+        # keep scrollbar at bottom
+        self.history.see("end")
+        self.history.configure(state="disabled")
+
+        # Update stats
+        self.stats_var.set(f"Keys pressed: {self.count}    Elapsed: {elapsed:.1f}s    Keys/s: {keys_per_sec:.2f}")
+
+    def clear_history(self):
+        self.history.configure(state="normal")
+        self.history.delete("1.0", "end")
+        self.history.configure(state="disabled")
+        self.count = 0
+        self.start_time = None
+        self.stats_var.set("Keys pressed: 0    Elapsed: 0.0s    Keys/s: 0.00")
+        self.last_key_var.set("Last key: —")
+
+if __name__ == "__main__":
+    app = KeyVisualizer()
+    app.mainloop()
